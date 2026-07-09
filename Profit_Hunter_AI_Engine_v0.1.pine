@@ -1,0 +1,30 @@
+//@version=6
+indicator("Profit Hunter AI Engine v0.1", overlay=true)
+
+// ===== Inputs =====
+ema20Length = input.int(20, "EMA20")
+ema60Length = input.int(60, "EMA60")
+
+// ===== Calculations =====
+ema20 = ta.ema(close, ema20Length)
+ema60 = ta.ema(close, ema60Length)
+vwapValue = ta.vwap(close)
+
+// ===== Plot =====
+plot(ema20, title="EMA20", color=color.yellow, linewidth=2)
+plot(ema60, title="EMA60", color=color.orange, linewidth=2)
+plot(vwapValue, title="VWAP", color=color.aqua, linewidth=2)
+
+// ===== Trend =====
+bullTrend = ema20 > ema60 and close > vwapValue
+bearTrend = ema20 < ema60 and close < vwapValue
+
+bgcolor(bullTrend ? color.new(color.green, 90) : na)
+bgcolor(bearTrend ? color.new(color.red, 90) : na)
+
+// ===== Labels =====
+if bullTrend
+    label.new(bar_index, low, "多", style=label.style_label_up, color=color.green, textcolor=color.white)
+
+if bearTrend
+    label.new(bar_index, high, "空", style=label.style_label_down, color=color.red, textcolor=color.white)
