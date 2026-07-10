@@ -58,28 +58,6 @@ bgcolor(bearTrend ? color.new(color.red, 90) : na)
 // Smart Buy / Sell Labels
 //==============================
 
-bullSignal = bullTrend and not bullTrend[1]
-bearSignal = bearTrend and not bearTrend[1]
-
-if bullSignal
-    label.new(
-         bar_index,
-         low,
-         "BUY " + signalGrade
-         style = label.style_label_up,
-         color = color.green,
-         textcolor = color.white,
-         size = size.small)
-
-if bearSignal
-    label.new(
-         bar_index,
-         high,
-         "SELL " + signalGrade
-         style = label.style_label_down,
-         color = color.red,
-         textcolor = color.white,
-         size = size.small)
 //==============================
 // AI Trend Score v0.2
 //==============================
@@ -108,12 +86,43 @@ else if trendScore >= 60
     signalGrade := "B"
 
 string trendStatus = bullTrend ? "Bullish" : bearTrend ? "Bearish" : "Sideway"
+
+// ===== AI Probability =====
+int longProbability = math.min(95, math.max(5, trendScore))
+int shortProbability = 100 - longProbability
+
+string recommendation =
+     longProbability >= 70 ? "BUY" :
+     shortProbability >= 70 ? "SELL" :
+     "WAIT"
+
+bullSignal = bullTrend and not bullTrend[1]
+bearSignal = bearTrend and not bearTrend[1]
+
+if bullSignal
+    label.new(
+         bar_index,
+         low,
+         "BUY " + signalGrade,
+         style = label.style_label_up,
+         color = color.green,
+         textcolor = color.white,
+         size = size.small)
+
+if bearSignal
+    label.new(
+         bar_index,
+         high,
+         "SELL " + signalGrade,
+         style = label.style_label_down,
+         color = color.red,
+         textcolor = color.white,
+         size = size.small)
 //==============================
 // AI Dashboard
 //==============================
 
-var table dashboard = table.new(position.top_right, 2, 7, border_width = 1)
-
+var table dashboard = table.new(position.top_right, 2, 10, border_width = 1)
 if barstate.islast
 
     table.cell(dashboard,0,0,"Status")
@@ -135,3 +144,39 @@ table.cell(dashboard,1,5,str.tostring(adxValue, "#.0"))
 
 table.cell(dashboard,0,6,"Volume")
 table.cell(dashboard,1,6,highVolume ? "High" : "Low")
+table.cell(dashboard,0,7,"Long %")
+table.cell(dashboard,1,7,str.tostring(longProbability) + "%")
+
+table.cell(dashboard,0,8,"Short %")
+table.cell(dashboard,1,8,str.tostring(shortProbability) + "%")
+
+table.cell(dashboard,0,9,"Action")
+table.cell(dashboard,1,9,recommendation)
+//==============================
+// Alert
+//==============================
+
+alertMessage =
+     "{"
+     + "\"symbol\":\"" + syminfo.ticker + "\","
+     + "\"timeframe\":\"" + timeframe.period + "\","
+     + "\"price\":\"" + str.tostring(close) + "\","
+     + "\"status\":\"" + trendStatus + "\","
+     + "\"score\":\"" + str.tostring(trendScore) + "\","
+     + "\"grade\":\"" + signalGrade + "\","
+     + "\"rsi\":\"" + str.tostring(rsiValue, "#.0") + "\","
+     + "\"adx\":\"" + str.tostring(adxValue, "#.0") + "\","
+     + "\"volume\":\"" + (highVolume ? "High" : "Low") + "\""
+     + "}"
+
+alertcondition(
+    bullSignal,
+    title = "Bullish AI",
+    message = "Bullish AI Signal"
+)
+
+alertcondition(
+    bearSignal,
+    title = "Bearish AI",
+    message = "Bearish AI Signal"
+)
